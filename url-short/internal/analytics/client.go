@@ -35,10 +35,6 @@ func (c *Client) RecordClick(ctx context.Context, code string) error {
 	return err
 }
 
-func (c *Client) GetURLStats(ctx context.Context, code string) (int64, error) {
-	resp, err := c.client.GetURLStats(ctx, &analyticsv1.GetURLStatsRequest{Code: code})
-	if err != nil {
-		return 0, err
-	}
-	return resp.GetTotalClicks(), nil
+func (c *Client) GetURLStats(ctx context.Context, code string) (*analyticsv1.GetURLStatsResponse, error) {
+	return c.client.GetURLStats(ctx, &analyticsv1.GetURLStatsRequest{Code: code})
 }

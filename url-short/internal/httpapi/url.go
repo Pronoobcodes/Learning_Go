@@ -1,9 +1,12 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
+	"time"
 
 	"url-shortener/internal/analytics"
 	"url-shortener/internal/service"
@@ -82,7 +85,7 @@ func (h *URLHandler) GetURL(w http.ResponseWriter, r *http.Request) {
 func (h *URLHandler) RedirectURL(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
-	url, err := h.service.GetURLAndIncrementClicks(r.Context(), code)
+	url, err := h.service.GetURL(r.Context(), code)
 	if err != nil {
 		if errors.Is(err, store.ErrURLNotFound) {
 			http.Error(w, "URL not found", http.StatusNotFound)
@@ -91,6 +94,13 @@ func (h *URLHandler) RedirectURL(w http.ResponseWriter, r *http.Request) {
 
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
+	}
+
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+
+	if err := h.analyticsClient.RecordClick(ctx, code); err != nil {
+		log.Printf("Could not record click for %s: %v", code, err)
 	}
 
 	http.Redirect(w, r, url.OriginalURL, http.StatusFound)
@@ -116,17 +126,21 @@ func (h *URLHandler) DeleteURL(w http.ResponseWriter, r *http.Request) {
 func (h *URLHandler) GetURLStats(w http.ResponseWriter, r *http.Request) {
 	code := chi.URLParam(r, "code")
 
-	url, err := h.service.GetURL(r.Context(), code)
+	ctx, cancel := context.WithTimeout(r.Context(), time.Second)
+	defer cancel()
+
+	stats, err := h.analyticsClient.GetURLStats(ctx, code)
 	if err != nil {
-		http.Error(w, "URL not found", http.StatusNotFound)
+		http.Error(w, "Could not retrieve URL statistics",
+			http.StatusInternalServerError)
 		return
 	}
 
-	stats := map[string]interface{}{
-		"code":   url.Code,
-		"clicks": url.Clicks,
+	response := map[string]interface{}{
+		"code":   stats.GetCode(),
+		"clicks": stats.GetTotalClicks(),
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(stats)
+	json.NewEncoder(w).Encode(response)
 }
