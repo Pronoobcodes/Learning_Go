@@ -1,0 +1,74 @@
+
+-- name: CreateNotification :one
+INSERT INTO notifications (
+    id,
+    recipient,
+    channel,
+    subject,
+    body,
+    status,
+    scheduled_at
+)
+VALUES (
+    $1,
+    $2,
+    $3,
+    $4,
+    $5,
+    'pending',
+    $6
+)
+RETURNING *;
+
+
+-- name: GetNotification :one
+SELECT *
+FROM notifications
+WHERE id = $1
+LIMIT 1;
+
+
+-- name: ListNotifications :many
+SELECT *
+FROM notifications
+ORDER BY created_at DESC
+LIMIT $1 OFFSET $2;
+
+
+-- name: GetPendingNotifications :many
+SELECT *
+FROM notifications
+WHERE status = 'pending'
+  AND (scheduled_at IS NULL OR scheduled_at <= NOW())
+ORDER BY created_at ASC
+LIMIT $1;
+
+
+-- name: UpdateNotificationStatus :one
+UPDATE notifications
+SET
+    status = $2,
+    updated_at = NOW(),
+    sent_at = CASE
+        WHEN $2 = 'sent' THEN NOW()
+        ELSE sent_at
+    END
+WHERE id = $1
+RETURNING *;
+
+
+-- name: IncrementNotificationAttempts :one
+UPDATE notifications
+SET
+    attempts = attempts + 1,
+    updated_at = NOW()
+WHERE id = $1
+RETURNING *;
+
+
+-- name: UpdateNotificationError :exec
+UPDATE notifications
+SET
+    last_error = $2,
+    updated_at = NOW()
+WHERE id = $1;
