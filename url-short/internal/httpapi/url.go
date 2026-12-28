@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"url-shortener/internal/analytics"
 	"url-shortener/internal/service"
 	"url-shortener/internal/store"
 
@@ -12,12 +13,17 @@ import (
 )
 
 type URLHandler struct {
-	service *service.URLService
+	service         *service.URLService
+	analyticsClient *analytics.Client
 }
 
-func NewURLHandler(service *service.URLService) *URLHandler {
+func NewURLHandler(
+	service *service.URLService,
+	analyticsClient *analytics.Client,
+) *URLHandler {
 	return &URLHandler{
-		service: service,
+		service:         service,
+		analyticsClient: analyticsClient,
 	}
 }
 

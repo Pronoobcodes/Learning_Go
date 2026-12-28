@@ -3,13 +3,15 @@ package config
 import "os"
 
 const (
-	defaultPort        = "8080"
-	defaultDatabaseURL = "postgres://app:password@localhost:5433/url_shortener?sslmode=disable"
+	defaultPort                 = "8080"
+	defaultDatabaseURL          = "postgres://app:password@localhost:5433/url_shortener?sslmode=disable"
+	defaultAnalyticsGRPCAddress = "localhost:9090"
 )
 
 type Config struct {
-	DatabaseURL string
-	Port        string
+	DatabaseURL          string
+	Port                 string
+	AnalyticsGRPCAddress string
 }
 
 func Load() (Config, error) {
@@ -23,8 +25,14 @@ func Load() (Config, error) {
 		port = defaultPort
 	}
 
+	analyticsAddress := os.Getenv("ANALYTICS_GRPC_ADDRESS")
+	if analyticsAddress == "" {
+		analyticsAddress = defaultAnalyticsGRPCAddress
+	}
+
 	return Config{
-		DatabaseURL: databaseURL,
-		Port:        port,
+		DatabaseURL:          databaseURL,
+		Port:                 port,
+		AnalyticsGRPCAddress: analyticsAddress,
 	}, nil
 }
