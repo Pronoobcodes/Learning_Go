@@ -10,11 +10,16 @@ import (
 
 type Worker struct {
 	service *notification.Service
+	sender  notification.Sender
 }
 
-func NewWorker(service *notification.Service) *Worker {
+func NewWorker(
+	service *notification.Service,
+	sender notification.Sender,
+) *Worker {
 	return &Worker{
 		service: service,
+		sender:  sender,
 	}
 }
 
@@ -29,7 +34,6 @@ func (w *Worker) Run(ctx context.Context) {
 		case <-ctx.Done():
 			log.Println("Notification worker stopped")
 			return
-
 		case <-ticker.C:
 			w.process(ctx)
 		}
@@ -44,12 +48,44 @@ func (w *Worker) process(ctx context.Context) {
 	}
 
 	for _, n := range notifications {
-		_, err := w.service.UpdateStatus(ctx, n.ID, "processing")
-		if err != nil {
+		if _, err := w.service.UpdateStatus(ctx, n.ID, "processing"); err != nil {
 			log.Printf("Failed to update notification status: %v", err)
 			continue
 		}
 
+		updated, err := w.service.IncrementAttempts(ctx, n.ID)
+		if err != nil {
+			log.Printf("Failed to increment attempts: %v", err)
+			continue
+		}
+
 		log.Printf("Processing notification: %s", n.Recipient)
+
+		if err := w.sender.Send(ctx, n); err != nil {
+			log.Printf("Failed to send notification: %v", err)
+
+			if recordErr := w.service.RecordError(ctx, n.ID, err.Error()); recordErr != nil {
+				log.Printf("Failed to record error: %v", recordErr)
+			}
+
+			if updated.Attempts < 3 {
+				_, statusErr := w.service.UpdateStatus(ctx, n.ID, "pending")
+				if statusErr != nil {
+					log.Printf("Failed to schedule retry: %v", statusErr)
+				}
+			} else {
+				_, statusErr := w.service.UpdateStatus(ctx, n.ID, "failed")
+				if statusErr != nil {
+					log.Printf("Failed to mark notification as failed: %v", statusErr)
+				}
+			}
+
+			continue
+		}
+
+		_, err = w.service.UpdateStatus(ctx, n.ID, "sent")
+		if err != nil {
+			log.Printf("Failed to mark notification as sent: %v", err)
+		}
 	}
 }

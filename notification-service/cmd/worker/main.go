@@ -35,7 +35,9 @@ func main() {
 	notificationStore := store.NewNotificationStore(pool)
 	notificationService := notification.NewService(notificationStore)
 
-	w := worker.NewWorker(notificationService)
+	sender := notification.NewLogSender()
+	sender.ShouldFail = true
+	notificationWorker := worker.NewWorker(notificationService, sender)
 
-	w.Run(ctx)
+	notificationWorker.Run(ctx)
 }
