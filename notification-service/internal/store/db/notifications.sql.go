@@ -233,23 +233,23 @@ func (q *Queries) UpdateNotificationError(ctx context.Context, arg UpdateNotific
 const updateNotificationStatus = `-- name: UpdateNotificationStatus :one
 UPDATE notifications
 SET
-    status = $2,
-    updated_at = NOW(),
+    status = $1::text,
     sent_at = CASE
-        WHEN $2 = 'sent' THEN NOW()
+        WHEN $1::text = 'sent' THEN NOW()
         ELSE sent_at
-    END
-WHERE id = $1
+    END,
+    updated_at = NOW()
+WHERE id = $2
 RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at
 `
 
 type UpdateNotificationStatusParams struct {
-	ID     pgtype.UUID `json:"id"`
 	Status string      `json:"status"`
+	ID     pgtype.UUID `json:"id"`
 }
 
 func (q *Queries) UpdateNotificationStatus(ctx context.Context, arg UpdateNotificationStatusParams) (Notification, error) {
-	row := q.db.QueryRow(ctx, updateNotificationStatus, arg.ID, arg.Status)
+	row := q.db.QueryRow(ctx, updateNotificationStatus, arg.Status, arg.ID)
 	var i Notification
 	err := row.Scan(
 		&i.ID,

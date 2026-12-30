@@ -2,7 +2,13 @@ package httpapi
 
 import (
 	"encoding/json"
+	"errors"
 	"net/http"
+	"strconv"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"notification-service/internal/notification"
 )
@@ -20,10 +26,11 @@ func NewNotificationHandler(
 }
 
 type CreateNotificationRequest struct {
-	Recipient string `json:"recipient"`
-	Channel   string `json:"channel"`
-	Subject   string `json:"subject"`
-	Body      string `json:"body"`
+	Recipient   string     `json:"recipient"`
+	Channel     string     `json:"channel"`
+	Subject     string     `json:"subject"`
+	Body        string     `json:"body"`
+	ScheduledAt *time.Time `json:"scheduled_at"`
 }
 
 func (h *NotificationHandler) Create(
@@ -37,15 +44,19 @@ func (h *NotificationHandler) Create(
 		return
 	}
 
-	result, err := h.service.Create(
-		r.Context(),
-		notification.CreateInput{
-			Recipient: req.Recipient,
-			Channel:   req.Channel,
-			Subject:   req.Subject,
-			Body:      req.Body,
-		},
-	)
+	input := notification.CreateInput{
+		Recipient: req.Recipient,
+		Channel:   req.Channel,
+		Subject:   req.Subject,
+		Body:      req.Body,
+	}
+
+	if req.ScheduledAt != nil {
+		input.ScheduledAt.Time = *req.ScheduledAt
+		input.ScheduledAt.Valid = true
+	}
+
+	result, err := h.service.Create(r.Context(), input)
 
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
@@ -55,5 +66,67 @@ func (h *NotificationHandler) Create(
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 
+	json.NewEncoder(w).Encode(result)
+}
+
+func (h *NotificationHandler) GetByID(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	var id pgtype.UUID
+
+	if err := id.Scan(r.PathValue("id")); err != nil {
+		http.Error(w, "Invalid notification ID", http.StatusBadRequest)
+		return
+	}
+
+	result, err := h.service.GetByID(r.Context(), id)
+
+	if errors.Is(err, pgx.ErrNoRows) {
+		http.Error(w, "Notification not found", http.StatusNotFound)
+		return
+	}
+
+	if err != nil {
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
+}
+
+func (h *NotificationHandler) List(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	limit := int32(20)
+	offset := int32(0)
+
+	if value := r.URL.Query().Get("limit"); value != "" {
+		n, err := strconv.ParseInt(value, 10, 32)
+		if err != nil || n <= 0 {
+			http.Error(w, "Invalid limit", http.StatusBadRequest)
+			return
+		}
+		limit = int32(n)
+	}
+
+	if value := r.URL.Query().Get("offset"); value != "" {
+		n, err := strconv.ParseInt(value, 10, 32)
+		if err != nil || n < 0 {
+			http.Error(w, "Invalid offset", http.StatusBadRequest)
+			return
+		}
+		offset = int32(n)
+	}
+
+	result, err := h.service.List(r.Context(), limit, offset)
+	if err != nil {
+		http.Error(w, "Internal server error", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
 }

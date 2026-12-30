@@ -47,13 +47,13 @@ LIMIT $1;
 -- name: UpdateNotificationStatus :one
 UPDATE notifications
 SET
-    status = $2,
-    updated_at = NOW(),
+    status = sqlc.arg(status)::text,
     sent_at = CASE
-        WHEN $2 = 'sent' THEN NOW()
+        WHEN sqlc.arg(status)::text = 'sent' THEN NOW()
         ELSE sent_at
-    END
-WHERE id = $1
+    END,
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
 RETURNING *;
 
 

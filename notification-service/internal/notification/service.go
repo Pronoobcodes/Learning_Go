@@ -132,3 +132,14 @@ func (s *Service) RecordError(
 ) error {
 	return s.store.UpdateError(ctx, id, message)
 }
+
+func (s *Service) GetPending(
+	ctx context.Context,
+	limit int32,
+) ([]db.Notification, error) {
+	if limit <= 0 {
+		limit = 20
+	}
+
+	return s.store.GetPending(ctx, limit)
+}
