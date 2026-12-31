@@ -95,3 +95,17 @@ func (s *NotificationStore) UpdateError(
 		},
 	)
 }
+
+func (s *NotificationStore) ScheduleRetry(
+	ctx context.Context,
+	id pgtype.UUID,
+	nextRetryAt pgtype.Timestamptz,
+) (db.Notification, error) {
+	return s.queries.ScheduleNotificationRetry(
+		ctx,
+		db.ScheduleNotificationRetryParams{
+			ID:          id,
+			NextRetryAt: nextRetryAt,
+		},
+	)
+}

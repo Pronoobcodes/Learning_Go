@@ -39,7 +39,8 @@ LIMIT $1 OFFSET $2;
 SELECT *
 FROM notifications
 WHERE status = 'pending'
-  AND (scheduled_at IS NULL OR scheduled_at <= NOW())
+    AND (scheduled_at IS NULL OR scheduled_at <= NOW())
+    AND (next_retry_at IS NULL OR next_retry_at <= NOW())
 ORDER BY created_at ASC
 LIMIT $1;
 
@@ -72,3 +73,13 @@ SET
     last_error = $2,
     updated_at = NOW()
 WHERE id = $1;
+
+
+-- name: ScheduleNotificationRetry :one
+UPDATE notifications
+SET
+    status = 'pending',
+    next_retry_at = sqlc.arg(next_retry_at)::timestamptz,
+    updated_at = NOW()
+WHERE id = sqlc.arg(id)
+RETURNING *;

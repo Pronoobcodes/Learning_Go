@@ -143,3 +143,11 @@ func (s *Service) GetPending(
 
 	return s.store.GetPending(ctx, limit)
 }
+
+func (s *Service) ScheduleRetry(
+	ctx context.Context,
+	id pgtype.UUID,
+	nextRetryAt pgtype.Timestamptz,
+) (db.Notification, error) {
+	return s.store.ScheduleRetry(ctx, id, nextRetryAt)
+}
