@@ -9,17 +9,18 @@ import (
 )
 
 type Notification struct {
-	ID          pgtype.UUID        `json:"id"`
-	Recipient   string             `json:"recipient"`
-	Channel     string             `json:"channel"`
-	Subject     pgtype.Text        `json:"subject"`
-	Body        string             `json:"body"`
-	Status      string             `json:"status"`
-	ScheduledAt pgtype.Timestamptz `json:"scheduled_at"`
-	SentAt      pgtype.Timestamptz `json:"sent_at"`
-	Attempts    int32              `json:"attempts"`
-	LastError   pgtype.Text        `json:"last_error"`
-	CreatedAt   pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt   pgtype.Timestamptz `json:"updated_at"`
-	NextRetryAt pgtype.Timestamptz `json:"next_retry_at"`
+	ID                  pgtype.UUID        `json:"id"`
+	Recipient           string             `json:"recipient"`
+	Channel             string             `json:"channel"`
+	Subject             pgtype.Text        `json:"subject"`
+	Body                string             `json:"body"`
+	Status              string             `json:"status"`
+	ScheduledAt         pgtype.Timestamptz `json:"scheduled_at"`
+	SentAt              pgtype.Timestamptz `json:"sent_at"`
+	Attempts            int32              `json:"attempts"`
+	LastError           pgtype.Text        `json:"last_error"`
+	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt           pgtype.Timestamptz `json:"updated_at"`
+	NextRetryAt         pgtype.Timestamptz `json:"next_retry_at"`
+	ProcessingStartedAt pgtype.Timestamptz `json:"processing_started_at"`
 }

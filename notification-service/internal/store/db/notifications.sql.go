@@ -30,7 +30,7 @@ VALUES (
     'pending',
     $6
 )
-RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at
+RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
 `
 
 type CreateNotificationParams struct {
@@ -66,12 +66,13 @@ func (q *Queries) CreateNotification(ctx context.Context, arg CreateNotification
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.NextRetryAt,
+		&i.ProcessingStartedAt,
 	)
 	return i, err
 }
 
 const getNotification = `-- name: GetNotification :one
-SELECT id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at
+SELECT id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
 FROM notifications
 WHERE id = $1
 LIMIT 1
@@ -94,12 +95,13 @@ func (q *Queries) GetNotification(ctx context.Context, id pgtype.UUID) (Notifica
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.NextRetryAt,
+		&i.ProcessingStartedAt,
 	)
 	return i, err
 }
 
 const getPendingNotifications = `-- name: GetPendingNotifications :many
-SELECT id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at
+SELECT id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
 FROM notifications
 WHERE status = 'pending'
     AND (scheduled_at IS NULL OR scheduled_at <= NOW())
@@ -131,6 +133,7 @@ func (q *Queries) GetPendingNotifications(ctx context.Context, limit int32) ([]N
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.NextRetryAt,
+			&i.ProcessingStartedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -148,7 +151,7 @@ SET
     attempts = attempts + 1,
     updated_at = NOW()
 WHERE id = $1
-RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at
+RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
 `
 
 func (q *Queries) IncrementNotificationAttempts(ctx context.Context, id pgtype.UUID) (Notification, error) {
@@ -168,12 +171,13 @@ func (q *Queries) IncrementNotificationAttempts(ctx context.Context, id pgtype.U
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.NextRetryAt,
+		&i.ProcessingStartedAt,
 	)
 	return i, err
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at
+SELECT id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
 FROM notifications
 ORDER BY created_at DESC
 LIMIT $1 OFFSET $2
@@ -207,6 +211,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.NextRetryAt,
+			&i.ProcessingStartedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -225,7 +230,7 @@ SET
     next_retry_at = $1::timestamptz,
     updated_at = NOW()
 WHERE id = $2
-RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at
+RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
 `
 
 type ScheduleNotificationRetryParams struct {
@@ -250,6 +255,7 @@ func (q *Queries) ScheduleNotificationRetry(ctx context.Context, arg ScheduleNot
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.NextRetryAt,
+		&i.ProcessingStartedAt,
 	)
 	return i, err
 }
@@ -282,7 +288,7 @@ SET
     END,
     updated_at = NOW()
 WHERE id = $2
-RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at
+RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
 `
 
 type UpdateNotificationStatusParams struct {
@@ -307,6 +313,7 @@ func (q *Queries) UpdateNotificationStatus(ctx context.Context, arg UpdateNotifi
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.NextRetryAt,
+		&i.ProcessingStartedAt,
 	)
 	return i, err
 }

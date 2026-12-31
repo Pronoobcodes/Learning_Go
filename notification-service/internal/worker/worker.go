@@ -3,7 +3,10 @@ package worker
 import (
 	"context"
 	"log"
+	"math"
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 
 	"notification-service/internal/notification"
 )
@@ -21,6 +24,12 @@ func NewWorker(
 		service: service,
 		sender:  sender,
 	}
+}
+
+func calculateRetryDelay(attempts int32) time.Duration {
+	seconds := math.Pow(2, float64(attempts-1)) * 10
+
+	return time.Duration(seconds) * time.Second
 }
 
 func (w *Worker) Run(ctx context.Context) {
@@ -69,9 +78,20 @@ func (w *Worker) process(ctx context.Context) {
 			}
 
 			if updated.Attempts < 3 {
-				_, statusErr := w.service.UpdateStatus(ctx, n.ID, "pending")
-				if statusErr != nil {
-					log.Printf("Failed to schedule retry: %v", statusErr)
+				delay := calculateRetryDelay(updated.Attempts)
+				nextRetry := time.Now().Add(delay)
+
+				_, retryErr := w.service.ScheduleRetry(
+					ctx,
+					n.ID,
+					pgtype.Timestamptz{
+						Time:  nextRetry,
+						Valid: true,
+					},
+				)
+
+				if retryErr != nil {
+					log.Printf("Failed to schedule retry: %v", retryErr)
 				}
 			} else {
 				_, statusErr := w.service.UpdateStatus(ctx, n.ID, "failed")
