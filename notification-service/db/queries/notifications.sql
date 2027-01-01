@@ -49,6 +49,10 @@ LIMIT $1;
 UPDATE notifications
 SET
     status = sqlc.arg(status)::text,
+    processing_started_at = CASE
+        WHEN sqlc.arg(status)::text = 'processing' THEN NOW()
+        ELSE NULL
+    END,
     sent_at = CASE
         WHEN sqlc.arg(status)::text = 'sent' THEN NOW()
         ELSE sent_at
@@ -82,4 +86,20 @@ SET
     next_retry_at = sqlc.arg(next_retry_at)::timestamptz,
     updated_at = NOW()
 WHERE id = sqlc.arg(id)
+RETURNING *;
+
+
+-- name: RecoverStuckNotifications :many
+UPDATE notifications
+SET
+    status = CASE
+        WHEN attempts >= 3 THEN 'failed'
+        ELSE 'pending'
+    END,
+    processing_started_at = NULL,
+    next_retry_at = NULL,
+    updated_at = NOW()
+WHERE status = 'processing'
+    AND COALESCE(processing_started_at, updated_at)
+        < NOW() - INTERVAL '5 minutes'
 RETURNING *;

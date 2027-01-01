@@ -223,6 +223,57 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 	return items, nil
 }
 
+const recoverStuckNotifications = `-- name: RecoverStuckNotifications :many
+UPDATE notifications
+SET
+    status = CASE
+        WHEN attempts >= 3 THEN 'failed'
+        ELSE 'pending'
+    END,
+    processing_started_at = NULL,
+    next_retry_at = NULL,
+    updated_at = NOW()
+WHERE status = 'processing'
+    AND COALESCE(processing_started_at, updated_at)
+        < NOW() - INTERVAL '5 minutes'
+RETURNING id, recipient, channel, subject, body, status, scheduled_at, sent_at, attempts, last_error, created_at, updated_at, next_retry_at, processing_started_at
+`
+
+func (q *Queries) RecoverStuckNotifications(ctx context.Context) ([]Notification, error) {
+	rows, err := q.db.Query(ctx, recoverStuckNotifications)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Notification{}
+	for rows.Next() {
+		var i Notification
+		if err := rows.Scan(
+			&i.ID,
+			&i.Recipient,
+			&i.Channel,
+			&i.Subject,
+			&i.Body,
+			&i.Status,
+			&i.ScheduledAt,
+			&i.SentAt,
+			&i.Attempts,
+			&i.LastError,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.NextRetryAt,
+			&i.ProcessingStartedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const scheduleNotificationRetry = `-- name: ScheduleNotificationRetry :one
 UPDATE notifications
 SET
@@ -282,6 +333,10 @@ const updateNotificationStatus = `-- name: UpdateNotificationStatus :one
 UPDATE notifications
 SET
     status = $1::text,
+    processing_started_at = CASE
+        WHEN $1::text = 'processing' THEN NOW()
+        ELSE NULL
+    END,
     sent_at = CASE
         WHEN $1::text = 'sent' THEN NOW()
         ELSE sent_at

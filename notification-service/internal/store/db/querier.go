@@ -16,6 +16,7 @@ type Querier interface {
 	GetPendingNotifications(ctx context.Context, limit int32) ([]Notification, error)
 	IncrementNotificationAttempts(ctx context.Context, id pgtype.UUID) (Notification, error)
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
+	RecoverStuckNotifications(ctx context.Context) ([]Notification, error)
 	ScheduleNotificationRetry(ctx context.Context, arg ScheduleNotificationRetryParams) (Notification, error)
 	UpdateNotificationError(ctx context.Context, arg UpdateNotificationErrorParams) error
 	UpdateNotificationStatus(ctx context.Context, arg UpdateNotificationStatusParams) (Notification, error)

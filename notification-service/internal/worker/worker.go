@@ -50,6 +50,12 @@ func (w *Worker) Run(ctx context.Context) {
 }
 
 func (w *Worker) process(ctx context.Context) {
+	recovered, err := w.service.RecoverStuck(ctx)
+	if err != nil {
+		log.Printf("Failed to recover stuck notifications: %v", err)
+	} else if len(recovered) > 0 {
+		log.Printf("Recovered %d stuck notifications", len(recovered))
+	}
 	notifications, err := w.service.GetPending(ctx, 20)
 	if err != nil {
 		log.Printf("Failed to fetch notifications: %v", err)

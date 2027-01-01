@@ -151,3 +151,9 @@ func (s *Service) ScheduleRetry(
 ) (db.Notification, error) {
 	return s.store.ScheduleRetry(ctx, id, nextRetryAt)
 }
+
+func (s *Service) RecoverStuck(
+	ctx context.Context,
+) ([]db.Notification, error) {
+	return s.store.RecoverStuck(ctx)
+}

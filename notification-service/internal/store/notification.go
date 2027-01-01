@@ -109,3 +109,9 @@ func (s *NotificationStore) ScheduleRetry(
 		},
 	)
 }
+
+func (s *NotificationStore) RecoverStuck(
+	ctx context.Context,
+) ([]db.Notification, error) {
+	return s.queries.RecoverStuckNotifications(ctx)
+}
