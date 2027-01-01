@@ -45,9 +45,7 @@ func (s *Service) Create(
 		return db.Notification{}, ErrInvalidRecipient
 	}
 
-	switch input.Channel {
-	case "email", "sms", "push":
-	default:
+	if !isValidChannel(input.Channel) {
 		return db.Notification{}, ErrInvalidChannel
 	}
 
@@ -156,4 +154,13 @@ func (s *Service) RecoverStuck(
 	ctx context.Context,
 ) ([]db.Notification, error) {
 	return s.store.RecoverStuck(ctx)
+}
+
+func isValidChannel(channel string) bool {
+	switch channel {
+	case "email", "sms", "push":
+		return true
+	default:
+		return false
+	}
 }
