@@ -12,10 +12,13 @@ import (
 
 type Querier interface {
 	CreateNotification(ctx context.Context, arg CreateNotificationParams) (Notification, error)
+	CreateTemplate(ctx context.Context, arg CreateTemplateParams) error
 	GetNotification(ctx context.Context, id pgtype.UUID) (Notification, error)
 	GetPendingNotifications(ctx context.Context, limit int32) ([]Notification, error)
+	GetTemplateByName(ctx context.Context, name string) (Template, error)
 	IncrementNotificationAttempts(ctx context.Context, id pgtype.UUID) (Notification, error)
 	ListNotifications(ctx context.Context, arg ListNotificationsParams) ([]Notification, error)
+	ListTemplates(ctx context.Context) ([]Template, error)
 	RecoverStuckNotifications(ctx context.Context) ([]Notification, error)
 	ScheduleNotificationRetry(ctx context.Context, arg ScheduleNotificationRetryParams) (Notification, error)
 	UpdateNotificationError(ctx context.Context, arg UpdateNotificationErrorParams) error

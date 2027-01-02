@@ -24,3 +24,12 @@ type Notification struct {
 	NextRetryAt         pgtype.Timestamptz `json:"next_retry_at"`
 	ProcessingStartedAt pgtype.Timestamptz `json:"processing_started_at"`
 }
+
+type Template struct {
+	ID        pgtype.UUID        `json:"id"`
+	Name      string             `json:"name"`
+	Subject   string             `json:"subject"`
+	Body      string             `json:"body"`
+	CreatedAt pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt pgtype.Timestamptz `json:"updated_at"`
+}

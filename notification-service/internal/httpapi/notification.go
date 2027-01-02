@@ -158,7 +158,7 @@ func (h *NotificationHandler) CreateTemplate(
 		Body:    req.Body,
 	}
 
-	if err := h.service.SaveTemplate(tmpl); err != nil {
+	if err := h.service.SaveTemplate(r.Context(), tmpl); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
@@ -183,10 +183,11 @@ func (h *NotificationHandler) RenderTemplate(
         return
     }
 
-    subject, body, err := h.service.RenderNotification(
-        r.PathValue("name"),
-        req.Data,
-    )
+	subject, body, err := h.service.RenderNotification(
+		r.Context(),
+		r.PathValue("name"),
+		req.Data,
+	)
 
     if errors.Is(err, notification.ErrTemplateNotFound) {
         http.Error(w, "Template not found", http.StatusNotFound)

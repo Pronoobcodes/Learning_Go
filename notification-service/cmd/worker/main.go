@@ -33,7 +33,8 @@ func main() {
 	defer pool.Close()
 
 	notificationStore := store.NewNotificationStore(pool)
-	notificationService := notification.NewService(notificationStore)
+	templateStore := store.NewTemplateStore(pool)
+	notificationService := notification.NewService(notificationStore, templateStore)
 
 	sender := notification.NewLogSender()
 	sender.ShouldFail = false
