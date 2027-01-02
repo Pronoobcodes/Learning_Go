@@ -19,13 +19,15 @@ var (
 )
 
 type Service struct {
-	store *store.NotificationStore
+    store         *store.NotificationStore
+    templateStore *TemplateStore
 }
 
 func NewService(store *store.NotificationStore) *Service {
-	return &Service{
-		store: store,
-	}
+    return &Service{
+        store:         store,
+        templateStore: NewTemplateStore(),
+    }
 }
 
 type CreateInput struct {
@@ -163,4 +165,21 @@ func isValidChannel(channel string) bool {
 	default:
 		return false
 	}
+}
+
+func (s *Service) SaveTemplate(t Template) {
+    s.templateStore.Save(t)
+}
+
+func (s *Service) RenderNotification(
+    name string,
+    data map[string]string,
+) (string, string, error) {
+
+    tmpl, err := s.templateStore.Get(name)
+    if err != nil {
+        return "", "", err
+    }
+
+    return RenderTemplate(tmpl, data)
 }
