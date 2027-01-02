@@ -2,6 +2,7 @@ package notification
 
 import (
     "errors"
+    "strings"
     "sync"
 )
 
@@ -18,11 +19,19 @@ func NewTemplateStore() *TemplateStore {
     }
 }
 
-func (s *TemplateStore) Save(t Template) {
+var ErrInvalidTemplateName = errors.New("template name is required")
+
+func (s *TemplateStore) Save(t Template) error {
+    if strings.TrimSpace(t.Name) == "" {
+        return ErrInvalidTemplateName
+    }
+
     s.mu.Lock()
     defer s.mu.Unlock()
 
     s.templates[t.Name] = t
+
+    return nil
 }
 
 func (s *TemplateStore) Get(name string) (Template, error) {

@@ -30,6 +30,12 @@ func NewService(store *store.NotificationStore) *Service {
     }
 }
 
+func NewTemplateService() *Service {
+    return &Service{
+        templateStore: NewTemplateStore(),
+    }
+}
+
 type CreateInput struct {
 	Recipient   string
 	Channel     string
@@ -167,8 +173,8 @@ func isValidChannel(channel string) bool {
 	}
 }
 
-func (s *Service) SaveTemplate(t Template) {
-    s.templateStore.Save(t)
+func (s *Service) SaveTemplate(t Template) error {
+    return s.templateStore.Save(t)
 }
 
 func (s *Service) RenderNotification(

@@ -33,6 +33,16 @@ type CreateNotificationRequest struct {
 	ScheduledAt *time.Time `json:"scheduled_at"`
 }
 
+type CreateTemplateRequest struct {
+	Name    string `json:"name"`
+	Subject string `json:"subject"`
+	Body    string `json:"body"`
+}
+
+type RenderTemplateRequest struct {
+    Data map[string]string `json:"data"`
+}
+
 func (h *NotificationHandler) Create(
 	w http.ResponseWriter,
 	r *http.Request,
@@ -129,4 +139,69 @@ func (h *NotificationHandler) List(
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(result)
+}
+
+func (h *NotificationHandler) CreateTemplate(
+	w http.ResponseWriter,
+	r *http.Request,
+) {
+	var req CreateTemplateRequest
+
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		http.Error(w, "Invalid request body", http.StatusBadRequest)
+		return
+	}
+
+	tmpl := notification.Template{
+		Name:    req.Name,
+		Subject: req.Subject,
+		Body:    req.Body,
+	}
+
+	if err := h.service.SaveTemplate(tmpl); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusCreated)
+
+	json.NewEncoder(w).Encode(map[string]string{
+		"message": "Template created successfully",
+		"name":    tmpl.Name,
+	})
+}
+
+func (h *NotificationHandler) RenderTemplate(
+    w http.ResponseWriter,
+    r *http.Request,
+) {
+    var req RenderTemplateRequest
+
+    if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+        http.Error(w, "Invalid request body", http.StatusBadRequest)
+        return
+    }
+
+    subject, body, err := h.service.RenderNotification(
+        r.PathValue("name"),
+        req.Data,
+    )
+
+    if errors.Is(err, notification.ErrTemplateNotFound) {
+        http.Error(w, "Template not found", http.StatusNotFound)
+        return
+    }
+
+    if err != nil {
+        http.Error(w, err.Error(), http.StatusBadRequest)
+        return
+    }
+
+    w.Header().Set("Content-Type", "application/json")
+
+    json.NewEncoder(w).Encode(map[string]string{
+        "subject": subject,
+        "body":    body,
+    })
 }

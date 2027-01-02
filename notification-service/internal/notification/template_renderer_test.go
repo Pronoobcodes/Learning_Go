@@ -83,3 +83,29 @@ func TestTemplateStoreNotFound(t *testing.T) {
 		t.Fatalf("expected ErrTemplateNotFound, got %v", err)
 	}
 }
+
+func TestTemplateStoreRejectsEmptyName(t *testing.T) {
+    store := NewTemplateStore()
+
+    err := store.Save(Template{
+        Subject: "Welcome",
+        Body:    "Hello!",
+    })
+
+    if !errors.Is(err, ErrInvalidTemplateName) {
+        t.Fatalf("expected ErrInvalidTemplateName, got %v", err)
+    }
+}
+
+func TestTemplateStoreRejectsWhitespaceName(t *testing.T) {
+    store := NewTemplateStore()
+
+    err := store.Save(Template{
+        Name: "   ",
+        Body: "Hello!",
+    })
+
+    if !errors.Is(err, ErrInvalidTemplateName) {
+        t.Fatalf("expected ErrInvalidTemplateName, got %v", err)
+    }
+}
